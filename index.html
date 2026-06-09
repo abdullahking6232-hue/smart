@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Dairy Register</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --primary: #1a73e8;
+  --primary-dark: #1557b0;
+  --primary-light: #e8f0fe;
+  --secondary: #34a853;
+  --warning: #fbbc04;
+  --danger: #ea4335;
+  --bg: #f0f4f8;
+  --surface: #ffffff;
+  --surface2: #f8fafc;
+  --text: #1a1a2e;
+  --text2: #4a5568;
+  --text3: #718096;
+  --border: #e2e8f0;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Segoe UI', 'Noto Nastaliq Urdu', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* SPLASH / LOGIN */
+#splashScreen { position:fixed; inset:0; background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 50%, #01579b 100%); display:flex; align-items:center; justify-content:center; z-index:9999; flex-direction:column; gap:16px; }
+.splash-logo { width:80px; height:80px; background:rgba(255,255,255,0.2); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:40px; }
+.splash-title { color:#fff; font-size:28px; font-weight:700; text-align:center; }
+.splash-sub { color:rgba(255,255,255,0.8); font-size:15px; text-align:center; }
+.splash-bar { width:200px; height:4px; background:rgba(255,255,255,0.2); border-radius:4px; overflow:hidden; margin-top:8px; }
+.splash-bar-fill { height:100%; background:#fff; border-radius:4px; animation: loadBar 2.5s ease forwards; }
+@keyframes loadBar { from{width:0} to{width:100%} }
+
+/* LOGIN */
+#loginScreen { position:fixed; inset:0; background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%); display:none; align-items:center; justify-content:center; z-index:999; }
+.login-card { background:#fff; border-radius:20px; padding:40px; width:90%; max-width:400px; box-shadow: var(--shadow-lg); }
+.login-logo-area { text-align:center; margin-bottom:24px; }
+.login-icon { font-size:48px; display:block; }
+.login-title { font-size:22px; font-weight:700; color:var(--primary); margin-top:8px; }
+.login-sub { color:var(--text3); font-size:14px; margin-top:4px; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; color:var(--text2); margin-bottom:6px; font-weight:500; }
+.form-group input, .form-group select, .form-group textarea { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:14px; font-family:inherit; color:var(--text); background:#fff; transition:border-color 0.2s; direction:rtl; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,115,232,0.1); }
+.btn { padding:12px 20px; border:none; border-radius:var(--radius-sm); cursor:pointer; font-size:14px; font-weight:600; font-family:inherit; transition:all 0.2s; }
+.btn-primary { background:var(--primary); color:#fff; width:100%; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-secondary { background:var(--surface2); color:var(--text2); border:1.5px solid var(--border); }
+.btn-success { background:var(--secondary); color:#fff; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-warning { background:var(--warning); color:var(--text); }
+.btn-sm { padding:7px 14px; font-size:12px; }
+.btn-icon { padding:8px; border-radius:var(--radius-sm); background:transparent; border:1px solid var(--border); cursor:pointer; font-size:16px; }
+
+/* APP LAYOUT */
+#app { display:none; min-height:100vh; }
+.app-header { background:var(--primary); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:100; box-shadow:var(--shadow); }
+.header-logo { font-size:24px; }
+.header-title { font-size:18px; font-weight:700; flex:1; }
+.header-actions { display:flex; gap:8px; }
+.header-btn { background:rgba(255,255,255,0.15); border:none; color:#fff; padding:8px 14px; border-radius:var(--radius-sm); cursor:pointer; font-size:13px; font-family:inherit; transition:background 0.2s; }
+.header-btn:hover { background:rgba(255,255,255,0.25); }
+
+/* BOTTOM NAV */
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; z-index:100; box-shadow:0 -2px 12px rgba(0,0,0,0.08); }
+.nav-item { flex:1; padding:10px 4px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; border:none; background:transparent; color:var(--text3); font-size:10px; font-family:inherit; transition:color 0.2s; }
+.nav-item.active { color:var(--primary); }
+.nav-icon { font-size:20px; }
+.nav-label { font-size:9px; }
+
+/* MAIN CONTENT */
+.main-content { padding:16px; padding-bottom:80px; max-width:700px; margin:0 auto; }
+
+/* CARDS */
+.card { background:var(--surface); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); margin-bottom:12px; }
+.card-title { font-size:16px; font-weight:700; color:var(--text); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.card-icon { font-size:18px; }
+
+/* METRIC CARDS */
+.metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.metric-card { background:var(--surface); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow); text-align:center; }
+.metric-value { font-size:22px; font-weight:700; }
+.metric-label { font-size:11px; color:var(--text3); margin-top:3px; }
+.metric-icon { font-size:24px; margin-bottom:6px; }
+.metric-blue .metric-value { color:var(--primary); }
+.metric-green .metric-value { color:var(--secondary); }
+.metric-orange .metric-value { color:#f57c00; }
+.metric-red .metric-value { color:var(--danger); }
+
+/* SECTIONS/PAGES */
+.page { display:none; }
+.page.active { display:block; }
+.section-title { font-size:20px; font-weight:700; color:var(--text); margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; }
+
+/* TABLE */
+.data-table { width:100%; border-collapse:collapse; font-size:13px; }
+.data-table th { background:var(--primary-light); color:var(--primary); padding:10px 8px; text-align:right; font-weight:600; font-size:12px; }
+.data-table td { padding:10px 8px; border-bottom:1px solid var(--border); color:var(--text2); }
+.data-table tr:hover td { background:var(--surface2); }
+.data-table tr:last-child td { border-bottom:none; }
+
+/* BADGES */
+.badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-green { background:#e8f5e9; color:#2e7d32; }
+.badge-red { background:#ffebee; color:#c62828; }
+.badge-blue { background:#e3f2fd; color:#1565c0; }
+.badge-orange { background:#fff3e0; color:#e65100; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:500; display:none; align-items:flex-end; justify-content:center; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--surface); border-radius:20px 20px 0 0; width:100%; max-width:600px; max-height:90vh; overflow-y:auto; padding:20px; }
+.modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.modal-title { font-size:18px; font-weight:700; }
+.modal-close { background:var(--surface2); border:none; cursor:pointer; font-size:20px; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* SEARCH */
+.search-bar { display:flex; align-items:center; gap:8px; background:var(--surface); border-radius:var(--radius-sm); padding:10px 14px; border:1.5px solid var(--border); margin-bottom:12px; }
+.search-bar input { border:none; background:transparent; flex:1; font-size:14px; font-family:inherit; color:var(--text); direction:rtl; }
+.search-bar input:focus { outline:none; }
+.search-icon { font-size:18px; color:var(--text3); }
+
+/* ALERT */
+.alert { padding:12px 16px; border-radius:var(--radius-sm); font-size:13px; margin-bottom:12px; }
+.alert-success { background:#e8f5e9; color:#2e7d32; border-left:4px solid #4caf50; }
+.alert-danger { background:#ffebee; color:#c62828; border-left:4px solid var(--danger); }
+
+/* FAB */
+.fab { position:fixed; bottom:80px; left:20px; width:56px; height:56px; background:var(--primary); border-radius:50%; border:none; color:#fff; font-size:28px; cursor:pointer; box-shadow:0 4px 16px rgba(26,115,232,0.4); display:flex; align-items:center; justify-content:center; z-index:200; transition:transform 0.2s; }
+.fab:hover { transform:scale(1.1); }
+
+/* WHATSAPP */
+.wa-btn { background:#25d366; color:#fff; border:none; padding:10px 16px; border-radius:var(--radius-sm); cursor:pointer; font-size:13px; font-family:inherit; display:flex; align-items:center; gap:6px; font-weight:600; }
+
+/* CHART CONTAINER */
+.chart-wrap { position:relative; height:200px; margin-top:8px; }
+
+/* LIST ITEM */
+.list-item { display:flex; align-items:center; gap:12px; padding:12px; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.1s; }
+.list-item:hover { background:var(--surface2); }
+.list-item:last-child { border-bottom:none; }
+.list-avatar { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; flex-shrink:0; }
+.list-info { flex:1; }
+.list-name { font-size:14px; font-weight:600; color:var(--text); }
+.list-sub { font-size:12px; color:var(--text3); margin-top:2px; }
+.list-right { text-align:left; }
+.list-amount { font-size:14px; font-weight:700; }
+.list-status { font-size:11px; margin-top:2px; }
+
+/* TABS */
+.tabs { display:flex; gap:4px; margin-bottom:16px; background:var(--surface2); border-radius:var(--radius-sm); padding:4px; }
+.tab { flex:1; padding:8px; border:none; background:transparent; border-radius:6px; cursor:pointer; font-size:12px; font-family:inherit; color:var(--text2); transition:all 0.2s; }
+.tab.active { background:var(--primary); color:#fff; font-weight:600; }
+
+/* RECEIPT */
+.receipt { background:#fff; border-radius:var(--radius); padding:20px; border:2px dashed var(--border); font-family:'Courier New', monospace; }
+.receipt-header { text-align:center; border-bottom:2px solid var(--text); padding-bottom:12px; margin-bottom:12px; }
+.receipt-row { display:flex; justify-content:space-between; font-size:13px; padding:4px 0; }
+.receipt-total { border-top:2px solid var(--text); margin-top:8px; padding-top:8px; font-weight:700; }
+
+/* PROFIT INDICATOR */
+.profit-positive { color:var(--secondary); }
+.profit-negative { color:var(--danger); }
+
+/* INPUT WITH UNIT */
+.input-unit { position:relative; }
+.input-unit input { padding-left:40px; }
+.unit-label { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text3); font-size:12px; font-weight:600; pointer-events:none; }
+
+/* TOGGLE */
+.toggle-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); }
+.toggle { width:44px; height:24px; background:var(--border); border-radius:12px; cursor:pointer; position:relative; transition:background 0.2s; border:none; }
+.toggle.on { background:var(--primary); }
+.toggle::after { content:''; position:absolute; width:18px; height:18px; background:#fff; border-radius:50%; top:3px; right:3px; transition:right 0.2s; }
+.toggle.on::after { right:calc(100% - 21px); }
+
+/* DIVIDER */
+.divider { height:1px; background:var(--border); margin:16px 0; }
+
+/* EMPTY STATE */
+.empty { text-align:center; padding:40px 20px; color:var(--text3); }
+.empty-icon { font-size:48px; margin-bottom:12px; }
+.empty-text { font-size:15px; }
+.empty-sub { font-size:13px; margin-top:6px; }
+
+/* RESPONSIVE */
+@media(max-width:400px) {
+  .form-row { grid-template-columns:1fr; }
+  .metric-grid { grid-template-columns:1fr 1fr; }
+}
+
+/* PRINT STYLES */
+@media print {
+  .no-print { display:none !important; }
+  body { background:#fff; }
+  .card { box-shadow:none; border:1px solid #ddd; }
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splashScreen">
+  <div class="splash-logo">🐄</div>
+  <div class="splash-title">Smart Dairy Register</div>
+  <div class="splash-sub">ڈیری فارم مینجمنٹ سسٹم</div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo-area">
+      <span class="login-icon">🐄</span>
+      <div class="login-title">Smart Dairy Register</div>
+      <div class="login-sub">اپنے اکاؤنٹ میں لاگ ان کریں</div>
+    </div>
+    <div class="form-group">
+      <label>صارف نام</label>
+      <input type="text" id="loginUser" placeholder="admin" value="admin">
+    </div>
+    <div class="form-group">
+      <label>پاس ورڈ</label>
+      <input type="password" id="loginPass" placeholder="••••••" value="112233">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">لاگ ان کریں</button>
+    <div id="loginErr" style="color:var(--danger);font-size:13px;text-align:center;margin-top:8px;"></div>
+    <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text3);">
+      ڈیفالٹ: admin / 112233
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="app-header no-print">
+    <span class="header-logo">🐄</span>
+    <span class="header-title" id="pageTitle">ڈیش بورڈ</span>
+    <div class="header-actions">
+      <button class="header-btn" onclick="showPage('reports')">📊</button>
+      <button class="header-btn" onclick="doLogout()">🚪</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="metric-grid">
+        <div class="metric-card metric-blue">
+          <div class="metric-icon">🥛</div>
+          <div class="metric-value" id="d-milk-today">0 L</div>
+          <div class="metric-label">آج کا دودھ</div>
+        </div>
+        <div class="metric-card metric-green">
+          <div class="metric-icon">💰</div>
+          <div class="metric-value" id="d-revenue-today">₨0</div>
+          <div class="metric-label">آج کی آمدن</div>
+        </div>
+        <div class="metric-card metric-orange">
+          <div class="metric-icon">📋</div>
+          <div class="metric-value" id="d-expense-today">₨0</div>
+          <div class="metric-label">آج کے اخراجات</div>
+        </div>
+        <div class="metric-card metric-red">
+          <div class="metric-icon">⏳</div>
+          <div class="metric-value" id="d-pending">₨0</div>
+          <div class="metric-label">باقی ادائیگی</div>
+        </div>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-card metric-blue">
+          <div class="metric-icon">👥</div>
+          <div class="metric-value" id="d-customers">0</div>
+          <div class="metric-label">کل گاہک</div>
+        </div>
+        <div class="metric-card metric-green">
+          <div class="metric-icon">🐄</div>
+          <div class="metric-value" id="d-animals">0</div>
+          <div class="metric-label">جانور</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-icon">📈</span> ماہانہ دودھ پیداوار</div>
+        <div class="chart-wrap">
+          <canvas id="milkChart" role="img" aria-label="Monthly milk production chart">ماہانہ دودھ پیداوار چارٹ</canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-icon">💹</span> آمدن و اخراجات</div>
+        <div class="chart-wrap">
+          <canvas id="financeChart" role="img" aria-label="Income vs expense chart">آمدن اور اخراجات</canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-icon">🕐</span> حالیہ سرگرمیاں</div>
+        <div id="recentActivities">
+          <div class="empty"><div class="empty-icon">📭</div><div class="empty-text">کوئی سرگرمی نہیں</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANIMALS -->
+    <div class="page" id="page-animals">
+      <div class="section-title">
+        <span>🐄 جانور</span>
+        <button class="btn btn-primary btn-sm" onclick="openModal('animalModal')">+ شامل کریں</button>
+      </div>
+      <div id="animalList">
+        <div class="empty"><div class="empty-icon">🐄</div><div class="empty-text">کوئی جانور نہیں</div><div class="empty-sub">+ بٹن سے نیا جانور شامل کریں</div></div>
+      </div>
+    </div>
+
+    <!-- MILK ENTRY -->
+    <div class="page" id="page-milk">
+      <div class="section-title">
+        <span>🥛 دودھ اندراج</span>
+        <button class="btn btn-primary btn-sm" onclick="openModal('milkModal')">+ اندراج</button>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">📅 آج کا خلاصہ</div>
+        <div class="metric-grid" style="margin-bottom:0">
+          <div class="metric-card metric-blue"><div class="metric-value" id="ms-morning">0 L</div><div class="metric-label">صبح</div></div>
+          <div class="metric-card metric-green"><div class="metric-value" id="ms-evening">0 L</div><div class="metric-label">شام</div></div>
+        </div>
+      </div>
+      <div id="milkList">
+        <div class="empty"><div class="empty-icon">🥛</div><div class="empty-text">کوئی اندراج نہیں</div></div>
+      </div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div class="page" id="page-customers">
+      <div class="section-title">
+        <span>👥 گاہک</span>
+        <button class="btn btn-primary btn-sm" onclick="openModal('customerModal')">+ شامل کریں</button>
+      </div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="customerSearch" placeholder="گاہک تلاش کریں..." oninput="renderCustomers()">
+      </div>
+      <div id="customerList">
+        <div class="empty"><div class="empty-icon">👥</div><div class="empty-text">کوئی گاہک نہیں</div><div class="empty-sub">+ بٹن سے نیا گاہک شامل کریں</div></div>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div class="page" id="page-sales">
+      <div class="section-title">
+        <span>💰 فروخت</span>
+        <button class="btn btn-primary btn-sm" onclick="openModal('saleModal')">+ فروخت</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchSaleTab('today',this)">آج</button>
+        <button class="tab" onclick="switchSaleTab('month',this)">اس ماہ</button>
+        <button class="tab" onclick="switchSaleTab('all',this)">تمام</button>
+      </div>
+      <div id="salesSummary" class="metric-grid" style="margin-bottom:12px;"></div>
+      <div id="salesList">
+        <div class="empty"><div class="empty-icon">💰</div><div class="empty-text">کوئی فروخت نہیں</div></div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="page" id="page-expenses">
+      <div class="section-title">
+        <span>📋 اخراجات</span>
+        <button class="btn btn-primary btn-sm" onclick="openModal('expenseModal')">+ خرچہ</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchExpTab('today',this)">آج</button>
+        <button class="tab" onclick="switchExpTab('month',this)">اس ماہ</button>
+        <button class="tab" onclick="switchExpTab('all',this)">تمام</button>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:14px;color:var(--text2);">کل اخراجات</span>
+          <span id="totalExpenses" style="font-size:20px;font-weight:700;color:var(--danger);">₨0</span>
+        </div>
+      </div>
+      <div id="expenseList">
+        <div class="empty"><div class="empty-icon">📋</div><div class="empty-text">کوئی خرچہ نہیں</div></div>
+      </div>
+    </div>
+
+    <!-- LEDGER -->
+    <div class="page" id="page-ledger">
+      <div class="section-title"><span>📒 کھاتہ بہی</span></div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="ledgerSearch" placeholder="گاہک تلاش کریں..." oninput="renderLedger()">
+      </div>
+      <div id="ledgerList">
+        <div class="empty"><div class="empty-icon">📒</div><div class="empty-text">کوئی ریکارڈ نہیں</div></div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <div class="section-title"><span>📊 رپورٹیں</span></div>
+      <div class="card">
+        <div class="card-title">💹 منافع و نقصان</div>
+        <div class="metric-grid" style="margin-bottom:12px;">
+          <div class="metric-card metric-green"><div class="metric-value" id="r-income">₨0</div><div class="metric-label">کل آمدن</div></div>
+          <div class="metric-card metric-red"><div class="metric-value" id="r-expense">₨0</div><div class="metric-label">کل اخراجات</div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--surface2);border-radius:var(--radius-sm);">
+          <span style="font-size:15px;font-weight:600;">خالص منافع</span>
+          <span id="r-profit" style="font-size:20px;font-weight:700;">₨0</span>
+        </div>
+        <div class="chart-wrap" style="height:180px;margin-top:12px;">
+          <canvas id="profitChart" role="img" aria-label="Profit chart">منافع چارٹ</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📄 رپورٹ ڈاؤنلوڈ</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-secondary" onclick="generatePDFReport()">📥 PDF رپورٹ ڈاؤنلوڈ کریں</button>
+          <button class="btn btn-secondary" onclick="generateCSVReport()">📊 Excel/CSV ڈاؤنلوڈ کریں</button>
+          <button class="btn btn-secondary" onclick="printReport()">🖨️ پرنٹ کریں</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 ماہ وار سیلز</div>
+        <div id="monthlySalesTable"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⏳ باقی ادائیگیاں</div>
+        <div id="outstandingList"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="section-title"><span>⚙️ ترتیبات</span></div>
+      <div class="card">
+        <div class="card-title">🏪 ڈیری کی معلومات</div>
+        <div class="form-group"><label>ڈیری کا نام</label><input type="text" id="s-dairyName" value="میری ڈیری فارم"></div>
+        <div class="form-group"><label>مالک کا نام</label><input type="text" id="s-ownerName" value="محمد عبداللہ"></div>
+        <div class="form-group"><label>موبائل نمبر</label><input type="text" id="s-phone" value="03001234567"></div>
+        <div class="form-group"><label>پتہ</label><input type="text" id="s-address" value="گجرات، پنجاب"></div>
+        <div class="form-group"><label>فی لیٹر ڈیفالٹ قیمت (₨)</label><input type="number" id="s-rate" value="120"></div>
+        <button class="btn btn-primary" onclick="saveSettings()">ترتیبات محفوظ کریں</button>
+      </div>
+      <div class="card">
+        <div class="card-title">🔐 پاس ورڈ تبدیل کریں</div>
+        <div class="form-group"><label>نیا پاس ورڈ</label><input type="password" id="newPass" placeholder="نیا پاس ورڈ"></div>
+        <button class="btn btn-secondary" onclick="changePassword()">پاس ورڈ تبدیل کریں</button>
+      </div>
+      <div class="card">
+        <div class="card-title">🗄️ ڈیٹا مینجمنٹ</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-secondary" onclick="exportData()">📤 ڈیٹا برآمد کریں (JSON)</button>
+          <label class="btn btn-secondary" style="text-align:center;cursor:pointer;">📥 ڈیٹا درآمد کریں<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+          <button class="btn btn-danger" onclick="clearAllData()">🗑️ تمام ڈیٹا حذف کریں</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav no-print">
+    <button class="nav-item active" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">🏠</span><span class="nav-label">ڈیش بورڈ</span>
+    </button>
+    <button class="nav-item" onclick="showPage('animals',this)">
+      <span class="nav-icon">🐄</span><span class="nav-label">جانور</span>
+    </button>
+    <button class="nav-item" onclick="showPage('milk',this)">
+      <span class="nav-icon">🥛</span><span class="nav-label">دودھ</span>
+    </button>
+    <button class="nav-item" onclick="showPage('customers',this)">
+      <span class="nav-icon">👥</span><span class="nav-label">گاہک</span>
+    </button>
+    <button class="nav-item" onclick="showPage('sales',this)">
+      <span class="nav-icon">💰</span><span class="nav-label">فروخت</span>
+    </button>
+    <button class="nav-item" onclick="showPage('expenses',this)">
+      <span class="nav-icon">📋</span><span class="nav-label">اخراجات</span>
+    </button>
+    <button class="nav-item" onclick="showPage('ledger',this)">
+      <span class="nav-icon">📒</span><span class="nav-label">کھاتہ</span>
+    </button>
+    <button class="nav-item" onclick="showPage('settings',this)">
+      <span class="nav-icon">⚙️</span><span class="nav-label">ترتیبات</span>
+    </button>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- ANIMAL MODAL -->
+<div class="modal-overlay" id="animalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🐄 جانور شامل کریں</span>
+      <button class="modal-close" onclick="closeModal('animalModal')">✕</button>
+    </div>
+    <input type="hidden" id="animalId">
+    <div class="form-group"><label>جانور کا نام *</label><input type="text" id="a-name" placeholder="مثلاً: کالی، گیاری"></div>
+    <div class="form-row">
+      <div class="form-group"><label>ٹیگ نمبر</label><input type="text" id="a-tag" placeholder="A001"></div>
+      <div class="form-group"><label>نسل</label><input type="text" id="a-breed" placeholder="ساہیوال، فریزیئن"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>جنس</label>
+        <select id="a-gender"><option value="مادہ">مادہ (Female)</option><option value="نر">نر (Male)</option></select>
+      </div>
+      <div class="form-group"><label>حالت</label>
+        <select id="a-status"><option value="دودھ دینے والا">دودھ دینے والا</option><option value="خشک">خشک</option><option value="فروخت">فروخت</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>خریداری تاریخ</label><input type="date" id="a-date"></div>
+      <div class="form-group"><label>خریداری قیمت (₨)</label><input type="number" id="a-cost" placeholder="0"></div>
+    </div>
+    <div class="form-group"><label>نوٹس</label><textarea id="a-notes" rows="2" placeholder="اضافی معلومات"></textarea></div>
+    <button class="btn btn-primary" onclick="saveAnimal()">محفوظ کریں</button>
+  </div>
+</div>
+
+<!-- MILK MODAL -->
+<div class="modal-overlay" id="milkModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🥛 دودھ اندراج</span>
+      <button class="modal-close" onclick="closeModal('milkModal')">✕</button>
+    </div>
+    <input type="hidden" id="milkId">
+    <div class="form-row">
+      <div class="form-group"><label>تاریخ *</label><input type="date" id="m-date"></div>
+      <div class="form-group"><label>جانور *</label><select id="m-animal"><option value="">-- جانور منتخب کریں --</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>صبح کا دودھ (L)</label><input type="number" id="m-morning" placeholder="0" step="0.1" oninput="calcMilkTotal()"></div>
+      <div class="form-group"><label>شام کا دودھ (L)</label><input type="number" id="m-evening" placeholder="0" step="0.1" oninput="calcMilkTotal()"></div>
+    </div>
+    <div class="form-group">
+      <label>کل دودھ</label>
+      <div style="background:var(--primary-light);padding:12px;border-radius:var(--radius-sm);font-size:18px;font-weight:700;color:var(--primary);text-align:center;">
+        <span id="m-total">0</span> لیٹر
+      </div>
+    </div>
+    <div class="form-group"><label>نوٹس</label><input type="text" id="m-notes" placeholder="اضافی نوٹ"></div>
+    <button class="btn btn-primary" onclick="saveMilkEntry()">محفوظ کریں</button>
+  </div>
+</div>
+
+<!-- CUSTOMER MODAL -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">👤 گاہک شامل کریں</span>
+      <button class="modal-close" onclick="closeModal('customerModal')">✕</button>
+    </div>
+    <input type="hidden" id="customerId">
+    <div class="form-group"><label>گاہک کا نام *</label><input type="text" id="c-name" placeholder="پورا نام"></div>
+    <div class="form-group"><label>والد کا نام</label><input type="text" id="c-father" placeholder="والد کا نام"></div>
+    <div class="form-row">
+      <div class="form-group"><label>موبائل *</label><input type="tel" id="c-mobile" placeholder="03001234567"></div>
+      <div class="form-group"><label>واٹس ایپ</label><input type="tel" id="c-wa" placeholder="03001234567"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>گاؤں/علاقہ</label><input type="text" id="c-village" placeholder="گاؤں کا نام"></div>
+      <div class="form-group"><label>روزانہ دودھ (L)</label><input type="number" id="c-daily" placeholder="0" step="0.1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>فی لیٹر قیمت (₨)</label><input type="number" id="c-rate" placeholder="120"></div>
+      <div class="form-group"><label>پرانا بقایا (₨)</label><input type="number" id="c-balance" placeholder="0"></div>
+    </div>
+    <div class="form-group"><label>پتہ</label><textarea id="c-address" rows="2" placeholder="مکمل پتہ"></textarea></div>
+    <button class="btn btn-primary" onclick="saveCustomer()">محفوظ کریں</button>
+  </div>
+</div>
+
+<!-- SALE MODAL -->
+<div class="modal-overlay" id="saleModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">💰 فروخت اندراج</span>
+      <button class="modal-close" onclick="closeModal('saleModal')">✕</button>
+    </div>
+    <input type="hidden" id="saleId">
+    <div class="form-row">
+      <div class="form-group"><label>تاریخ *</label><input type="date" id="sl-date"></div>
+      <div class="form-group"><label>گاہک *</label><select id="sl-customer" onchange="fillCustomerRate()"><option value="">-- منتخب کریں --</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>دودھ مقدار (L)</label><input type="number" id="sl-qty" placeholder="0" step="0.1" oninput="calcSaleTotal()"></div>
+      <div class="form-group"><label>فی لیٹر (₨)</label><input type="number" id="sl-rate" placeholder="120" oninput="calcSaleTotal()"></div>
+    </div>
+    <div class="form-group">
+      <label>کل رقم</label>
+      <div style="background:var(--primary-light);padding:10px;border-radius:var(--radius-sm);display:flex;justify-content:space-between;">
+        <span style="color:var(--text2);">کل رقم:</span>
+        <span id="sl-total" style="font-weight:700;color:var(--primary);">₨0</span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>ادا شدہ (₨)</label><input type="number" id="sl-paid" placeholder="0" oninput="calcSaleBalance()"></div>
+      <div class="form-group"><label>باقی (₨)</label><input type="number" id="sl-balance" placeholder="0" readonly style="background:var(--surface2)"></div>
+    </div>
+    <div class="form-group"><label>نوٹس</label><input type="text" id="sl-notes" placeholder="اضافی نوٹ"></div>
+    <button class="btn btn-primary" onclick="saveSale()">محفوظ کریں</button>
+  </div>
+</div>
+
+<!-- EXPENSE MODAL -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📋 خرچہ شامل کریں</span>
+      <button class="modal-close" onclick="closeModal('expenseModal')">✕</button>
+    </div>
+    <input type="hidden" id="expId">
+    <div class="form-row">
+      <div class="form-group"><label>تاریخ *</label><input type="date" id="e-date"></div>
+      <div class="form-group"><label>زمرہ *</label>
+        <select id="e-cat">
+          <option>چارہ/وانڈہ</option><option>سبز چارہ</option><option>خشک چارہ</option>
+          <option>دوائی</option><option>ٹیکہ/ویکسین</option><option>مزدوری</option>
+          <option>بجلی</option><option>پانی</option><option>ایندھن</option>
+          <option>نقل و حمل</option><option>مرمت</option><option>دیگر</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>رقم (₨) *</label><input type="number" id="e-amount" placeholder="0"></div>
+    <div class="form-group"><label>نوٹس</label><textarea id="e-notes" rows="2" placeholder="تفصیل"></textarea></div>
+    <button class="btn btn-primary" onclick="saveExpense()">محفوظ کریں</button>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="modal-overlay" id="receiptModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🧾 رسید</span>
+      <button class="modal-close" onclick="closeModal('receiptModal')">✕</button>
+    </div>
+    <div id="receiptContent"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      <button class="btn btn-secondary btn-sm" onclick="printReceipt()">🖨️ پرنٹ</button>
+      <button class="wa-btn btn-sm" id="waReceiptBtn">📱 واٹس ایپ</button>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER DETAIL MODAL -->
+<div class="modal-overlay" id="customerDetailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="cdTitle">گاہک تفصیل</span>
+      <button class="modal-close" onclick="closeModal('customerDetailModal')">✕</button>
+    </div>
+    <div id="customerDetailContent"></div>
+  </div>
+</div>
+
+<!-- ALERT TOAST -->
+<div id="toast" style="position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 20px;border-radius:var(--radius);font-size:13px;z-index:1000;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;"></div>
+
+<script>
+// ============================================================
+// DATA STORE
+// ============================================================
+const STORE_KEY = 'smartDairy_v1';
+let DB = {
+  animals: [],
+  milkEntries: [],
+  customers: [],
+  sales: [],
+  expenses: [],
+  settings: { dairyName:'میری ڈیری فارم', ownerName:'محمد عبداللہ', phone:'03001234567', address:'گجرات، پنجاب', rate:120 },
+  auth: { user:'admin', pass:'112233' },
+  nextReceipt: 1001
+};
+
+function loadDB() {
+  try {
+    const s = localStorage.getItem(STORE_KEY);
+    if(s) DB = JSON.parse(s);
+  } catch(e) {}
+}
+function saveDB() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(DB));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmt(n) { return '₨' + Number(n||0).toLocaleString('ur-PK'); }
+function fmtL(n) { return (Number(n||0)).toFixed(1) + ' L'; }
+
+// ============================================================
+// AUTH
+// ============================================================
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if(u === DB.auth.user && p === DB.auth.pass) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    initApp();
+  } else {
+    document.getElementById('loginErr').textContent = '❌ غلط نام یا پاس ورڈ';
+  }
+}
+function doLogout() {
+  if(confirm('کیا آپ لاگ آؤٹ کرنا چاہتے ہیں؟')) {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+}
+function changePassword() {
+  const np = document.getElementById('newPass').value.trim();
+  if(np.length < 4) { showToast('⚠️ پاس ورڈ کم از کم 4 حروف کا ہونا چاہیے'); return; }
+  DB.auth.pass = np;
+  saveDB();
+  showToast('✅ پاس ورڈ تبدیل ہو گیا');
+}
+
+// ============================================================
+// PAGE NAVIGATION
+// ============================================================
+const pageTitles = {
+  dashboard: 'ڈیش بورڈ', animals: '🐄 جانور', milk: '🥛 دودھ اندراج',
+  customers: '👥 گاہک', sales: '💰 فروخت', expenses: '📋 اخراجات',
+  ledger: '📒 کھاتہ بہی', reports: '📊 رپورٹیں', settings: '⚙️ ترتیبات'
+};
+function showPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(navEl) navEl.classList.add('active');
+  else {
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if(n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+id+"'")) n.classList.add('active');
+    });
+  }
+  document.getElementById('pageTitle').textContent = pageTitles[id] || id;
+  refreshPage(id);
+  window.scrollTo(0,0);
+}
+function refreshPage(id) {
+  if(id==='dashboard') renderDashboard();
+  if(id==='animals') renderAnimals();
+  if(id==='milk') renderMilk();
+  if(id==='customers') renderCustomers();
+  if(id==='sales') renderSales();
+  if(id==='expenses') renderExpenses();
+  if(id==='ledger') renderLedger();
+  if(id==='reports') renderReports();
+}
+
+// ============================================================
+// MODAL HELPERS
+// ============================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if(id==='milkModal') populateAnimalSelect();
+  if(id==='saleModal') { populateCustomerSelect(); document.getElementById('sl-date').value=today(); }
+  if(id==='milkModal') document.getElementById('m-date').value=today();
+  if(id==='expenseModal') document.getElementById('e-date').value=today();
+  if(id==='animalModal') { clearForm('animalModal'); document.getElementById('a-date').value=today(); }
+  if(id==='customerModal') clearForm('customerModal');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function clearForm(id) {
+  const modal = document.getElementById(id);
+  modal.querySelectorAll('input:not([type=hidden]):not([readonly]), textarea').forEach(i => i.value='');
+  modal.querySelectorAll('select').forEach(s => s.selectedIndex=0);
+}
+
+// ============================================================
+// ANIMALS
+// ============================================================
+function saveAnimal() {
+  const name = document.getElementById('a-name').value.trim();
+  if(!name) { showToast('⚠️ جانور کا نام درج کریں'); return; }
+  const id = document.getElementById('animalId').value || uid();
+  const idx = DB.animals.findIndex(a=>a.id===id);
+  const obj = { id, name, tag:document.getElementById('a-tag').value, breed:document.getElementById('a-breed').value, gender:document.getElementById('a-gender').value, status:document.getElementById('a-status').value, date:document.getElementById('a-date').value, cost:document.getElementById('a-cost').value||0, notes:document.getElementById('a-notes').value };
+  if(idx>=0) DB.animals[idx]=obj; else DB.animals.push(obj);
+  saveDB(); closeModal('animalModal'); renderAnimals(); showToast('✅ جانور محفوظ ہو گیا');
+}
+function renderAnimals() {
+  const el = document.getElementById('animalList');
+  if(!DB.animals.length) { el.innerHTML='<div class="empty"><div class="empty-icon">🐄</div><div class="empty-text">کوئی جانور نہیں</div><div class="empty-sub">+ بٹن سے نیا جانور شامل کریں</div></div>'; return; }
+  el.innerHTML = DB.animals.map(a=>`
+    <div class="list-item" onclick="editAnimal('${a.id}')">
+      <div class="list-avatar" style="background:#e3f2fd;color:#1565c0;font-size:28px;">🐄</div>
+      <div class="list-info">
+        <div class="list-name">${a.name}</div>
+        <div class="list-sub">${a.breed||'نسل نامعلوم'} | ${a.tag||'بغیر ٹیگ'}</div>
+      </div>
+      <div class="list-right">
+        <span class="badge ${a.status==='دودھ دینے والا'?'badge-green':a.status==='خشک'?'badge-orange':'badge-red'}">${a.status}</span>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">${fmt(a.cost)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function editAnimal(id) {
+  const a = DB.animals.find(x=>x.id===id);
+  if(!a) return;
+  document.getElementById('animalId').value=a.id;
+  document.getElementById('a-name').value=a.name;
+  document.getElementById('a-tag').value=a.tag||'';
+  document.getElementById('a-breed').value=a.breed||'';
+  document.getElementById('a-gender').value=a.gender;
+  document.getElementById('a-status').value=a.status;
+  document.getElementById('a-date').value=a.date||'';
+  document.getElementById('a-cost').value=a.cost||'';
+  document.getElementById('a-notes').value=a.notes||'';
+  document.getElementById('animalModal').classList.add('open');
+}
+function deleteAnimal(id) {
+  if(!confirm('کیا آپ اس جانور کو حذف کرنا چاہتے ہیں؟')) return;
+  DB.animals = DB.animals.filter(a=>a.id!==id);
+  saveDB(); renderAnimals(); showToast('🗑️ جانور حذف ہو گیا');
+}
+function populateAnimalSelect() {
+  const sel = document.getElementById('m-animal');
+  sel.innerHTML = '<option value="">-- جانور منتخب کریں --</option>' + DB.animals.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+}
+
+// ============================================================
+// MILK ENTRIES
+// ============================================================
+function calcMilkTotal() {
+  const m = parseFloat(document.getElementById('m-morning').value)||0;
+  const e = parseFloat(document.getElementById('m-evening').value)||0;
+  document.getElementById('m-total').textContent = (m+e).toFixed(1);
+}
+function saveMilkEntry() {
+  const dt = document.getElementById('m-date').value;
+  const animal = document.getElementById('m-animal').value;
+  if(!dt||!animal) { showToast('⚠️ تاریخ اور جانور ضروری ہیں'); return; }
+  const morning = parseFloat(document.getElementById('m-morning').value)||0;
+  const evening = parseFloat(document.getElementById('m-evening').value)||0;
+  const total = morning + evening;
+  const id = document.getElementById('milkId').value || uid();
+  const idx = DB.milkEntries.findIndex(m=>m.id===id);
+  const obj = { id, date:dt, animalId:animal, morning, evening, total, notes:document.getElementById('m-notes').value };
+  if(idx>=0) DB.milkEntries[idx]=obj; else DB.milkEntries.push(obj);
+  saveDB(); closeModal('milkModal'); renderMilk(); showToast('✅ اندراج محفوظ ہو گیا');
+}
+function renderMilk() {
+  const entries = [...DB.milkEntries].sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('milkList');
+  const todayEntries = entries.filter(e=>e.date===today());
+  const morning = todayEntries.reduce((s,e)=>s+e.morning,0);
+  const evening = todayEntries.reduce((s,e)=>s+e.evening,0);
+  document.getElementById('ms-morning').textContent = fmtL(morning);
+  document.getElementById('ms-evening').textContent = fmtL(evening);
+  if(!entries.length) { el.innerHTML='<div class="empty"><div class="empty-icon">🥛</div><div class="empty-text">کوئی اندراج نہیں</div></div>'; return; }
+  el.innerHTML = '<div class="card"><table class="data-table"><thead><tr><th>تاریخ</th><th>جانور</th><th>صبح</th><th>شام</th><th>کل</th><th></th></tr></thead><tbody>' +
+    entries.slice(0,30).map(e=>{
+      const animal = DB.animals.find(a=>a.id===e.animalId);
+      return `<tr><td>${e.date}</td><td>${animal?animal.name:'نامعلوم'}</td><td>${e.morning}L</td><td>${e.evening}L</td><td style="font-weight:700;color:var(--primary)">${e.total.toFixed(1)}L</td><td><button class="btn-icon" onclick="deleteMilk('${e.id}')">🗑️</button></td></tr>`;
+    }).join('') + '</tbody></table></div>';
+}
+function deleteMilk(id) {
+  if(!confirm('حذف کریں؟')) return;
+  DB.milkEntries = DB.milkEntries.filter(e=>e.id!==id);
+  saveDB(); renderMilk();
+}
+
+// ============================================================
+// CUSTOMERS
+// ============================================================
+function saveCustomer() {
+  const name = document.getElementById('c-name').value.trim();
+  if(!name) { showToast('⚠️ گاہک کا نام ضروری ہے'); return; }
+  const id = document.getElementById('customerId').value || uid();
+  const idx = DB.customers.findIndex(c=>c.id===id);
+  const obj = { id, name, father:document.getElementById('c-father').value, mobile:document.getElementById('c-mobile').value, wa:document.getElementById('c-wa').value||document.getElementById('c-mobile').value, village:document.getElementById('c-village').value, dailyQty:parseFloat(document.getElementById('c-daily').value)||0, rate:parseFloat(document.getElementById('c-rate').value)||DB.settings.rate||120, balance:parseFloat(document.getElementById('c-balance').value)||0, address:document.getElementById('c-address').value, createdAt:new Date().toISOString() };
+  if(idx>=0) DB.customers[idx]=obj; else DB.customers.push(obj);
+  saveDB(); closeModal('customerModal'); renderCustomers(); showToast('✅ گاہک محفوظ ہو گیا');
+}
+function renderCustomers() {
+  const q = (document.getElementById('customerSearch')||{}).value||'';
+  const list = DB.customers.filter(c=>c.name.includes(q)||c.mobile.includes(q)||(c.village&&c.village.includes(q)));
+  const el = document.getElementById('customerList');
+  if(!list.length) { el.innerHTML='<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">کوئی گاہک نہیں</div></div>'; return; }
+  el.innerHTML = list.map(c=>{
+    const outstanding = calcCustomerBalance(c.id);
+    const colors = ['#e3f2fd','#e8f5e9','#fff3e0','#fce4ec','#f3e5f5'];
+    const bg = colors[c.name.charCodeAt(0)%colors.length];
+    return `<div class="list-item" onclick="showCustomerDetail('${c.id}')">
+      <div class="list-avatar" style="background:${bg};color:#333;">${c.name.charAt(0)}</div>
+      <div class="list-info">
+        <div class="list-name">${c.name}</div>
+        <div class="list-sub">${c.mobile} | ${c.village||'پتہ نہیں'}</div>
+        <div class="list-sub">روزانہ: ${c.dailyQty}L | قیمت: ₨${c.rate}/L</div>
+      </div>
+      <div class="list-right">
+        <div class="list-amount ${outstanding>0?'profit-negative':''}">${fmt(outstanding)}</div>
+        <div class="list-status"><span class="badge ${outstanding>0?'badge-red':'badge-green'}">${outstanding>0?'باقی':'صاف'}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function calcCustomerBalance(cid) {
+  const c = DB.customers.find(x=>x.id===cid);
+  const totalSales = DB.sales.filter(s=>s.customerId===cid).reduce((sum,s)=>sum+(s.total||0),0);
+  const totalPaid = DB.sales.filter(s=>s.customerId===cid).reduce((sum,s)=>sum+(s.paid||0),0);
+  return (c?parseFloat(c.balance||0):0) + totalSales - totalPaid;
+}
+function populateCustomerSelect() {
+  const sel = document.getElementById('sl-customer');
+  sel.innerHTML = '<option value="">-- گاہک منتخب کریں --</option>' + DB.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+function fillCustomerRate() {
+  const cid = document.getElementById('sl-customer').value;
+  if(!cid) return;
+  const c = DB.customers.find(x=>x.id===cid);
+  if(c) { document.getElementById('sl-rate').value=c.rate; calcSaleTotal(); }
+}
+function editCustomer(id) {
+  const c = DB.customers.find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('customerId').value=c.id;
+  document.getElementById('c-name').value=c.name;
+  document.getElementById('c-father').value=c.father||'';
+  document.getElementById('c-mobile').value=c.mobile||'';
+  document.getElementById('c-wa').value=c.wa||'';
+  document.getElementById('c-village').value=c.village||'';
+  document.getElementById('c-daily').value=c.dailyQty||'';
+  document.getElementById('c-rate').value=c.rate||'';
+  document.getElementById('c-balance').value=c.balance||'';
+  document.getElementById('c-address').value=c.address||'';
+  document.getElementById('customerDetailModal').classList.remove('open');
+  document.getElementById('customerModal').classList.add('open');
+}
+function deleteCustomer(id) {
+  if(!confirm('کیا آپ اس گاہک کو حذف کرنا چاہتے ہیں؟')) return;
+  DB.customers = DB.customers.filter(c=>c.id!==id);
+  saveDB(); closeModal('customerDetailModal'); renderCustomers(); showToast('🗑️ گاہک حذف ہو گیا');
+}
+function showCustomerDetail(id) {
+  const c = DB.customers.find(x=>x.id===id);
+  if(!c) return;
+  const sales = DB.sales.filter(s=>s.customerId===id).sort((a,b)=>b.date.localeCompare(a.date));
+  const totalSales = sales.reduce((s,x)=>s+(x.total||0),0);
+  const totalPaid = sales.reduce((s,x)=>s+(x.paid||0),0);
+  const outstanding = calcCustomerBalance(id);
+  document.getElementById('cdTitle').textContent = c.name;
+  document.getElementById('customerDetailContent').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <div style="width:56px;height:56px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:var(--primary);">${c.name.charAt(0)}</div>
+      <div>
+        <div style="font-size:17px;font-weight:700;">${c.name}</div>
+        <div style="color:var(--text3);font-size:13px;">${c.father?'والد: '+c.father:''}</div>
+      </div>
+    </div>
+    <div class="metric-grid" style="margin-bottom:12px;">
+      <div class="metric-card metric-blue"><div class="metric-value">${fmt(totalSales)}</div><div class="metric-label">کل خریداری</div></div>
+      <div class="metric-card metric-red"><div class="metric-value">${fmt(outstanding)}</div><div class="metric-label">باقی رقم</div></div>
+    </div>
+    <table style="width:100%;font-size:13px;margin-bottom:12px;">
+      <tr><td style="color:var(--text3);padding:5px 0;">📱 موبائل</td><td style="text-align:left;font-weight:500;">${c.mobile}</td></tr>
+      <tr><td style="color:var(--text3);padding:5px 0;">🏘️ علاقہ</td><td style="text-align:left;">${c.village||'-'}</td></tr>
+      <tr><td style="color:var(--text3);padding:5px 0;">🥛 روزانہ</td><td style="text-align:left;">${c.dailyQty} L</td></tr>
+      <tr><td style="color:var(--text3);padding:5px 0;">💰 قیمت</td><td style="text-align:left;">₨${c.rate}/L</td></tr>
+    </table>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-primary btn-sm" onclick="editCustomer('${id}')">✏️ ترمیم</button>
+      <button class="wa-btn btn-sm" onclick="sendLedgerWA('${id}')">📱 واٹس ایپ</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${id}')">🗑️ حذف</button>
+    </div>
+    <div style="font-weight:600;margin-bottom:8px;">آخری لین دین</div>
+    ${sales.slice(0,5).map(s=>`
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <span>${s.date}</span>
+        <span>${s.qty}L × ₨${s.rate}</span>
+        <span style="font-weight:600;">${fmt(s.total)}</span>
+      </div>`).join('') || '<div style="color:var(--text3);text-align:center;padding:12px;">کوئی ریکارڈ نہیں</div>'}
+  `;
+  document.getElementById('customerDetailModal').classList.add('open');
+}
+
+// ============================================================
+// SALES
+// ============================================================
+let saleFilter = 'today';
+function switchSaleTab(f, el) {
+  saleFilter = f;
+  document.querySelectorAll('#page-sales .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderSales();
+}
+function calcSaleTotal() {
+  const qty = parseFloat(document.getElementById('sl-qty').value)||0;
+  const rate = parseFloat(document.getElementById('sl-rate').value)||0;
+  const total = qty * rate;
+  document.getElementById('sl-total').textContent = fmt(total);
+  document.getElementById('sl-total').dataset.val = total;
+  calcSaleBalance();
+}
+function calcSaleBalance() {
+  const total = parseFloat(document.getElementById('sl-total').dataset.val||0)||0;
+  const paid = parseFloat(document.getElementById('sl-paid').value)||0;
+  document.getElementById('sl-balance').value = Math.max(0, total - paid);
+}
+function saveSale() {
+  const cid = document.getElementById('sl-customer').value;
+  const dt = document.getElementById('sl-date').value;
+  const qty = parseFloat(document.getElementById('sl-qty').value)||0;
+  const rate = parseFloat(document.getElementById('sl-rate').value)||0;
+  if(!cid||!dt||qty<=0) { showToast('⚠️ گاہک، تاریخ اور مقدار ضروری ہیں'); return; }
+  const total = qty * rate;
+  const paid = parseFloat(document.getElementById('sl-paid').value)||0;
+  const id = document.getElementById('saleId').value || uid();
+  const idx = DB.sales.findIndex(s=>s.id===id);
+  const receiptNo = idx>=0 ? DB.sales[idx].receiptNo : DB.nextReceipt++;
+  const obj = { id, date:dt, customerId:cid, qty, rate, total, paid, balance:total-paid, notes:document.getElementById('sl-notes').value, receiptNo };
+  if(idx>=0) DB.sales[idx]=obj; else DB.sales.push(obj);
+  saveDB(); closeModal('saleModal'); renderSales(); showToast('✅ فروخت محفوظ ہو گیا');
+}
+function renderSales() {
+  let sales = [...DB.sales].sort((a,b)=>b.date.localeCompare(a.date));
+  const mn = new Date().toISOString().slice(0,7);
+  if(saleFilter==='today') sales = sales.filter(s=>s.date===today());
+  else if(saleFilter==='month') sales = sales.filter(s=>s.date.startsWith(mn));
+  const sumEl = document.getElementById('salesSummary');
+  const total = sales.reduce((s,x)=>s+(x.total||0),0);
+  const paid = sales.reduce((s,x)=>s+(x.paid||0),0);
+  sumEl.innerHTML = `
+    <div class="metric-card metric-green"><div class="metric-value">${fmt(total)}</div><div class="metric-label">کل فروخت</div></div>
+    <div class="metric-card metric-red"><div class="metric-value">${fmt(total-paid)}</div><div class="metric-label">باقی</div></div>
+  `;
+  const el = document.getElementById('salesList');
+  if(!sales.length) { el.innerHTML='<div class="empty"><div class="empty-icon">💰</div><div class="empty-text">کوئی فروخت نہیں</div></div>'; return; }
+  el.innerHTML = sales.map(s=>{
+    const c = DB.customers.find(x=>x.id===s.customerId);
+    return `<div class="list-item">
+      <div class="list-avatar" style="background:#e8f5e9;color:#2e7d32;font-size:22px;">🧾</div>
+      <div class="list-info">
+        <div class="list-name">${c?c.name:'نامعلوم'}</div>
+        <div class="list-sub">رسید #${s.receiptNo} | ${s.date}</div>
+        <div class="list-sub">${s.qty}L × ₨${s.rate} = ${fmt(s.total)}</div>
+      </div>
+      <div class="list-right">
+        <span class="badge ${s.balance<=0?'badge-green':'badge-orange'}">${s.balance<=0?'ادا':'باقی '+fmt(s.balance)}</span>
+        <div style="display:flex;gap:4px;margin-top:6px;">
+          <button class="btn-icon" onclick="showReceipt('${s.id}')" title="رسید">🧾</button>
+          <button class="btn-icon" onclick="deleteSale('${s.id}')" title="حذف">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteSale(id) {
+  if(!confirm('حذف کریں؟')) return;
+  DB.sales = DB.sales.filter(s=>s.id!==id);
+  saveDB(); renderSales(); showToast('🗑️ فروخت حذف ہو گئی');
+}
+function showReceipt(id) {
+  const s = DB.sales.find(x=>x.id===id);
+  if(!s) return;
+  const c = DB.customers.find(x=>x.id===s.customerId);
+  const settings = DB.settings;
+  const html = `
+    <div class="receipt">
+      <div class="receipt-header">
+        <div style="font-size:18px;font-weight:700;">${settings.dairyName}</div>
+        <div style="font-size:12px;">${settings.ownerName} | ${settings.phone}</div>
+        <div style="font-size:12px;">${settings.address}</div>
+        <div style="font-size:16px;font-weight:700;margin-top:8px;">🥛 دودھ کی رسید</div>
+      </div>
+      <div class="receipt-row"><span>رسید نمبر:</span><span>#${s.receiptNo}</span></div>
+      <div class="receipt-row"><span>تاریخ:</span><span>${s.date}</span></div>
+      <div class="receipt-row"><span>گاہک:</span><span>${c?c.name:'نامعلوم'}</span></div>
+      <div class="receipt-row"><span>دودھ مقدار:</span><span>${s.qty} L</span></div>
+      <div class="receipt-row"><span>فی لیٹر:</span><span>₨${s.rate}</span></div>
+      <div class="receipt-total">
+        <div class="receipt-row"><span>کل رقم:</span><span>₨${s.total}</span></div>
+        <div class="receipt-row"><span>ادا شدہ:</span><span>₨${s.paid}</span></div>
+        <div class="receipt-row" style="font-size:16px;"><span>باقی:</span><span style="color:${s.balance>0?'red':'green'}">₨${s.balance}</span></div>
+      </div>
+      ${s.notes?`<div style="margin-top:8px;font-size:12px;">نوٹ: ${s.notes}</div>`:''}
+      <div style="text-align:center;margin-top:12px;font-size:12px;">شکریہ — آپ کا اعتماد ہماری طاقت ہے</div>
+    </div>`;
+  document.getElementById('receiptContent').innerHTML = html;
+  const waMsg = encodeURIComponent(`🥛 دودھ کی رسید\n\nرسید نمبر: #${s.receiptNo}\nتاریخ: ${s.date}\nگاہک: ${c?c.name:''}\nمقدار: ${s.qty}L\nقیمت: ₨${s.rate}/L\nکل: ₨${s.total}\nادا: ₨${s.paid}\nباقی: ₨${s.balance}\n\n${settings.dairyName} | ${settings.phone}\nشکریہ`);
+  const waNum = c&&c.wa ? c.wa.replace(/[^0-9]/g,'') : '';
+  document.getElementById('waReceiptBtn').onclick = ()=>{ window.open(`https://wa.me/92${waNum.startsWith('0')?waNum.slice(1):waNum}?text=${waMsg}`,'_blank'); };
+  document.getElementById('receiptModal').classList.add('open');
+}
+function printReceipt() { window.print(); }
+
+// ============================================================
+// EXPENSES
+// ============================================================
+let expFilter = 'today';
+function switchExpTab(f, el) {
+  expFilter = f;
+  document.querySelectorAll('#page-expenses .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderExpenses();
+}
+function saveExpense() {
+  const dt = document.getElementById('e-date').value;
+  const amt = parseFloat(document.getElementById('e-amount').value)||0;
+  if(!dt||amt<=0) { showToast('⚠️ تاریخ اور رقم ضروری ہیں'); return; }
+  const id = document.getElementById('expId').value || uid();
+  const idx = DB.expenses.findIndex(e=>e.id===id);
+  const obj = { id, date:dt, category:document.getElementById('e-cat').value, amount:amt, notes:document.getElementById('e-notes').value };
+  if(idx>=0) DB.expenses[idx]=obj; else DB.expenses.push(obj);
+  saveDB(); closeModal('expenseModal'); renderExpenses(); showToast('✅ خرچہ محفوظ ہو گیا');
+}
+function renderExpenses() {
+  let exps = [...DB.expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  const mn = new Date().toISOString().slice(0,7);
+  if(expFilter==='today') exps = exps.filter(e=>e.date===today());
+  else if(expFilter==='month') exps = exps.filter(e=>e.date.startsWith(mn));
+  const total = exps.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('totalExpenses').textContent = fmt(total);
+  const el = document.getElementById('expenseList');
+  if(!exps.length) { el.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">کوئی خرچہ نہیں</div></div>'; return; }
+  el.innerHTML = exps.map(e=>`
+    <div class="list-item">
+      <div class="list-avatar" style="background:#fff3e0;color:#e65100;font-size:22px;">💸</div>
+      <div class="list-info">
+        <div class="list-name">${e.category}</div>
+        <div class="list-sub">${e.date}${e.notes?' | '+e.notes:''}</div>
+      </div>
+      <div class="list-right">
+        <div class="list-amount profit-negative">${fmt(e.amount)}</div>
+        <button class="btn-icon" onclick="deleteExpense('${e.id}')" style="margin-top:4px;">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+function deleteExpense(id) {
+  if(!confirm('حذف کریں؟')) return;
+  DB.expenses = DB.expenses.filter(e=>e.id!==id);
+  saveDB(); renderExpenses(); showToast('🗑️ خرچہ حذف ہو گیا');
+}
+
+// ============================================================
+// LEDGER
+// ============================================================
+function renderLedger() {
+  const q = (document.getElementById('ledgerSearch')||{}).value||'';
+  const customers = DB.customers.filter(c=>!q||c.name.includes(q)||c.mobile.includes(q));
+  const el = document.getElementById('ledgerList');
+  if(!customers.length) { el.innerHTML='<div class="empty"><div class="empty-icon">📒</div><div class="empty-text">کوئی گاہک نہیں</div></div>'; return; }
+  el.innerHTML = customers.map(c=>{
+    const sales = DB.sales.filter(s=>s.customerId===c.id).sort((a,b)=>a.date.localeCompare(b.date));
+    const outstanding = calcCustomerBalance(c.id);
+    return `
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <div style="font-size:15px;font-weight:700;">${c.name}</div>
+            <div style="font-size:12px;color:var(--text3);">${c.mobile} | ${c.village||''}</div>
+          </div>
+          <div style="text-align:left;">
+            <div class="badge ${outstanding>0?'badge-red':'badge-green'}" style="font-size:13px;">${outstanding>0?'باقی: '+fmt(outstanding):'صاف'}</div>
+            <button class="wa-btn btn-sm" onclick="sendLedgerWA('${c.id}')" style="margin-top:6px;font-size:11px;">📱 واٹس ایپ</button>
+          </div>
+        </div>
+        <table class="data-table" style="font-size:12px;">
+          <thead><tr><th>تاریخ</th><th>رقم</th><th>ادا</th><th>باقی</th></tr></thead>
+          <tbody>
+            ${c.balance>0?`<tr><td colspan="2">پرانا بقایا</td><td></td><td style="color:var(--danger);font-weight:600;">${fmt(c.balance)}</td></tr>`:''}
+            ${sales.map(s=>`<tr><td>${s.date}</td><td>${fmt(s.total)}</td><td style="color:var(--secondary);">${fmt(s.paid)}</td><td style="color:${s.balance>0?'var(--danger)':'var(--secondary)'};font-weight:600;">${fmt(s.balance)}</td></tr>`).join('')}
+            ${!sales.length&&!c.balance?`<tr><td colspan="4" style="text-align:center;color:var(--text3);">کوئی ریکارڈ نہیں</td></tr>`:''}
+          </tbody>
+          <tfoot><tr style="background:var(--primary-light)"><td colspan="2" style="font-weight:700;">کل</td><td style="color:var(--secondary);font-weight:700;">${fmt(sales.reduce((s,x)=>s+x.paid,0))}</td><td style="color:var(--danger);font-weight:700;">${fmt(outstanding)}</td></tr></tfoot>
+        </table>
+      </div>`;
+  }).join('');
+}
+function sendLedgerWA(id) {
+  const c = DB.customers.find(x=>x.id===id);
+  if(!c) return;
+  const sales = DB.sales.filter(s=>s.customerId===id);
+  const outstanding = calcCustomerBalance(id);
+  const msg = `📒 کھاتہ بہی\n\n👤 گاہک: ${c.name}\n📱 ${c.mobile}\n\n💰 کل خریداری: ${fmt(sales.reduce((s,x)=>s+(x.total||0),0))}\n✅ کل ادائیگی: ${fmt(sales.reduce((s,x)=>s+(x.paid||0),0))}\n⚠️ باقی رقم: ${fmt(outstanding)}\n\n${outstanding>0?'براہ کرم باقی رقم ادا کریں۔':'آپ کا شکریہ!'}\n\n${DB.settings.dairyName} | ${DB.settings.phone}`;
+  const waNum = c.wa||c.mobile;
+  const clean = waNum.replace(/[^0-9]/g,'');
+  window.open(`https://wa.me/92${clean.startsWith('0')?clean.slice(1):clean}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+// ============================================================
+// REPORTS
+// ============================================================
+function renderReports() {
+  const totalIncome = DB.sales.reduce((s,x)=>s+(x.total||0),0);
+  const totalExpense = DB.expenses.reduce((s,x)=>s+(x.amount||0),0);
+  const profit = totalIncome - totalExpense;
+  document.getElementById('r-income').textContent = fmt(totalIncome);
+  document.getElementById('r-expense').textContent = fmt(totalExpense);
+  const pEl = document.getElementById('r-profit');
+  pEl.textContent = fmt(profit);
+  pEl.className = profit >= 0 ? 'profit-positive' : 'profit-negative';
+  renderMonthlySales();
+  renderOutstanding();
+  setTimeout(renderProfitChart, 100);
+}
+function renderMonthlySales() {
+  const months = {};
+  DB.sales.forEach(s=>{ const m=s.date.slice(0,7); months[m]=(months[m]||0)+(s.total||0); });
+  const keys = Object.keys(months).sort().slice(-6);
+  const el = document.getElementById('monthlySalesTable');
+  el.innerHTML = `<table class="data-table"><thead><tr><th>ماہ</th><th>فروخت</th><th>اخراجات</th><th>منافع</th></tr></thead><tbody>` +
+    keys.map(m=>{
+      const income = months[m]||0;
+      const exp = DB.expenses.filter(e=>e.date.startsWith(m)).reduce((s,e)=>s+e.amount,0);
+      const p = income-exp;
+      return `<tr><td>${m}</td><td style="color:var(--secondary)">${fmt(income)}</td><td style="color:var(--danger)">${fmt(exp)}</td><td style="font-weight:700;color:${p>=0?'var(--secondary)':'var(--danger)'}">${fmt(p)}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+function renderOutstanding() {
+  const outstanding = DB.customers.map(c=>({ ...c, bal:calcCustomerBalance(c.id) })).filter(c=>c.bal>0).sort((a,b)=>b.bal-a.bal);
+  const el = document.getElementById('outstandingList');
+  if(!outstanding.length) { el.innerHTML='<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">تمام ادائیگیاں کلیئر ہیں</div></div>'; return; }
+  el.innerHTML = outstanding.map(c=>`
+    <div class="list-item">
+      <div class="list-info"><div class="list-name">${c.name}</div><div class="list-sub">${c.mobile}</div></div>
+      <div class="list-right">
+        <div class="list-amount profit-negative">${fmt(c.bal)}</div>
+        <button class="wa-btn btn-sm" onclick="sendReminderWA('${c.id}')" style="margin-top:4px;font-size:11px;">یاددہانی</button>
+      </div>
+    </div>`).join('');
+}
+function sendReminderWA(id) {
+  const c = DB.customers.find(x=>x.id===id);
+  if(!c) return;
+  const bal = calcCustomerBalance(id);
+  const msg = `محترم ${c.name} صاحب،\n\nآپ کا ${DB.settings.dairyName} پر ${fmt(bal)} باقی ہے۔ براہ کرم ادائیگی فرمائیں۔\n\nشکریہ\n${DB.settings.ownerName}\n${DB.settings.phone}`;
+  const waNum = (c.wa||c.mobile).replace(/[^0-9]/g,'');
+  window.open(`https://wa.me/92${waNum.startsWith('0')?waNum.slice(1):waNum}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+function generateCSVReport() {
+  let csv = 'تاریخ,گاہک,مقدار,قیمت,کل,ادا شدہ,باقی\n';
+  DB.sales.forEach(s=>{
+    const c = DB.customers.find(x=>x.id===s.customerId);
+    csv += `${s.date},${c?c.name:''},${s.qty},${s.rate},${s.total},${s.paid},${s.balance}\n`;
+  });
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='dairy-report.csv'; a.click();
+  showToast('✅ CSV ڈاؤنلوڈ شروع ہو گئی');
+}
+function generatePDFReport() {
+  const { jsPDF } = window.jspdf;
+  if(!jsPDF) { showToast('⚠️ PDF لائبریری لوڈ نہیں ہوئی، CSV استعمال کریں'); return; }
+  const doc = new jsPDF();
+  doc.setFontSize(18);
+  doc.text(DB.settings.dairyName, 105, 20, {align:'center'});
+  doc.setFontSize(12);
+  doc.text('Dairy Report - ' + today(), 105, 30, {align:'center'});
+  doc.setFontSize(11);
+  const totalIncome = DB.sales.reduce((s,x)=>s+(x.total||0),0);
+  const totalExp = DB.expenses.reduce((s,x)=>s+(x.amount||0),0);
+  doc.text('Total Income: Rs. ' + totalIncome, 20, 50);
+  doc.text('Total Expenses: Rs. ' + totalExp, 20, 60);
+  doc.text('Net Profit: Rs. ' + (totalIncome-totalExp), 20, 70);
+  doc.text('Total Customers: ' + DB.customers.length, 20, 80);
+  doc.save('dairy-report.pdf');
+  showToast('✅ PDF ڈاؤنلوڈ ہو گئی');
+}
+function printReport() { window.print(); }
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const todaySales = DB.sales.filter(s=>s.date===today());
+  const todayMilk = DB.milkEntries.filter(m=>m.date===today()).reduce((s,m)=>s+m.total,0);
+  const todayRevenue = todaySales.reduce((s,x)=>s+(x.total||0),0);
+  const todayExp = DB.expenses.filter(e=>e.date===today()).reduce((s,e)=>s+e.amount,0);
+  const pending = DB.customers.reduce((s,c)=>s+Math.max(0,calcCustomerBalance(c.id)),0);
+  document.getElementById('d-milk-today').textContent = fmtL(todayMilk);
+  document.getElementById('d-revenue-today').textContent = fmt(todayRevenue);
+  document.getElementById('d-expense-today').textContent = fmt(todayExp);
+  document.getElementById('d-pending').textContent = fmt(pending);
+  document.getElementById('d-customers').textContent = DB.customers.length;
+  document.getElementById('d-animals').textContent = DB.animals.length;
+  renderRecentActivities();
+  setTimeout(()=>{ renderMilkChart(); renderFinanceChart(); }, 200);
+}
+function renderRecentActivities() {
+  const activities = [];
+  DB.sales.slice(-3).forEach(s=>{ const c=DB.customers.find(x=>x.id===s.customerId); activities.push({icon:'💰',text:`${c?c.name:'گاہک'} - ${fmt(s.total)}`,date:s.date}); });
+  DB.milkEntries.slice(-3).forEach(m=>{ const a=DB.animals.find(x=>x.id===m.animalId); activities.push({icon:'🥛',text:`${a?a.name:'جانور'} - ${m.total.toFixed(1)}L`,date:m.date}); });
+  activities.sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('recentActivities');
+  if(!activities.length) { el.innerHTML='<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">کوئی سرگرمی نہیں</div></div>'; return; }
+  el.innerHTML = activities.slice(0,6).map(a=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:20px;">${a.icon}</span>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500;">${a.text}</div></div>
+      <div style="font-size:11px;color:var(--text3);">${a.date}</div>
+    </div>`).join('');
+}
+let milkChartInst, financeChartInst, profitChartInst;
+function renderMilkChart() {
+  const months = {};
+  const last6 = [];
+  for(let i=5;i>=0;i--) { const d=new Date(); d.setMonth(d.getMonth()-i); last6.push(d.toISOString().slice(0,7)); months[d.toISOString().slice(0,7)]=0; }
+  DB.milkEntries.forEach(m=>{ const k=m.date.slice(0,7); if(months[k]!==undefined) months[k]+=m.total; });
+  const ctx = document.getElementById('milkChart');
+  if(!ctx) return;
+  if(milkChartInst) milkChartInst.destroy();
+  milkChartInst = new Chart(ctx, { type:'bar', data:{ labels:last6, datasets:[{ label:'لیٹر', data:last6.map(k=>Math.round(months[k]||0)), backgroundColor:'rgba(26,115,232,0.7)', borderRadius:6 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} } });
+}
+function renderFinanceChart() {
+  const months = {}; const last6=[];
+  for(let i=5;i>=0;i--) { const d=new Date(); d.setMonth(d.getMonth()-i); const k=d.toISOString().slice(0,7); last6.push(k); months[k]={inc:0,exp:0}; }
+  DB.sales.forEach(s=>{ const k=s.date.slice(0,7); if(months[k]) months[k].inc+=s.total||0; });
+  DB.expenses.forEach(e=>{ const k=e.date.slice(0,7); if(months[k]) months[k].exp+=e.amount||0; });
+  const ctx = document.getElementById('financeChart');
+  if(!ctx) return;
+  if(financeChartInst) financeChartInst.destroy();
+  financeChartInst = new Chart(ctx, { type:'line', data:{ labels:last6, datasets:[ { label:'آمدن', data:last6.map(k=>Math.round(months[k].inc)), borderColor:'#34a853', backgroundColor:'rgba(52,168,83,0.1)', tension:0.4, fill:true }, { label:'اخراجات', data:last6.map(k=>Math.round(months[k].exp)), borderColor:'#ea4335', backgroundColor:'rgba(234,67,53,0.1)', tension:0.4, fill:true } ] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} } });
+}
+function renderProfitChart() {
+  const months = {}; const last6=[];
+  for(let i=5;i>=0;i--) { const d=new Date(); d.setMonth(d.getMonth()-i); const k=d.toISOString().slice(0,7); last6.push(k); months[k]={inc:0,exp:0}; }
+  DB.sales.forEach(s=>{ const k=s.date.slice(0,7); if(months[k]) months[k].inc+=s.total||0; });
+  DB.expenses.forEach(e=>{ const k=e.date.slice(0,7); if(months[k]) months[k].exp+=e.amount||0; });
+  const ctx = document.getElementById('profitChart');
+  if(!ctx) return;
+  if(profitChartInst) profitChartInst.destroy();
+  const profits = last6.map(k=>Math.round(months[k].inc - months[k].exp));
+  profitChartInst = new Chart(ctx, { type:'bar', data:{ labels:last6, datasets:[{ label:'منافع', data:profits, backgroundColor:profits.map(p=>p>=0?'rgba(52,168,83,0.7)':'rgba(234,67,53,0.7)'), borderRadius:6 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} } });
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function saveSettings() {
+  DB.settings.dairyName = document.getElementById('s-dairyName').value;
+  DB.settings.ownerName = document.getElementById('s-ownerName').value;
+  DB.settings.phone = document.getElementById('s-phone').value;
+  DB.settings.address = document.getElementById('s-address').value;
+  DB.settings.rate = parseFloat(document.getElementById('s-rate').value)||120;
+  saveDB(); showToast('✅ ترتیبات محفوظ ہو گئیں');
+}
+function loadSettings() {
+  document.getElementById('s-dairyName').value = DB.settings.dairyName||'';
+  document.getElementById('s-ownerName').value = DB.settings.ownerName||'';
+  document.getElementById('s-phone').value = DB.settings.phone||'';
+  document.getElementById('s-address').value = DB.settings.address||'';
+  document.getElementById('s-rate').value = DB.settings.rate||120;
+}
+
+// ============================================================
+// DATA IMPORT/EXPORT
+// ============================================================
+function exportData() {
+  const blob = new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='dairy-backup-'+today()+'.json'; a.click();
+  showToast('✅ ڈیٹا برآمد ہو گیا');
+}
+function importData(ev) {
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if(!confirm('کیا آپ موجودہ ڈیٹا کو نئے ڈیٹا سے تبدیل کرنا چاہتے ہیں؟')) return;
+      DB = data; saveDB(); initApp(); showToast('✅ ڈیٹا درآمد ہو گیا');
+    } catch(err) { showToast('❌ فائل غلط ہے'); }
+  };
+  reader.readAsText(file);
+}
+function clearAllData() {
+  if(!confirm('⚠️ تمام ڈیٹا مستقل حذف ہو جائے گا۔ کیا آپ یقین سے چاہتے ہیں؟')) return;
+  if(!confirm('دوبارہ تصدیق کریں؟')) return;
+  localStorage.removeItem(STORE_KEY);
+  location.reload();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  el.style.transform = 'translateX(-50%) translateY(0)';
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(-50%) translateY(20px)'; }, 2500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function initApp() {
+  loadSettings();
+  showPage('dashboard');
+  // Load sample data if first time
+  if(!DB.animals.length && !DB.customers.length) loadSampleData();
+  else renderDashboard();
+}
+function loadSampleData() {
+  DB.animals = [
+    { id:'a1', name:'کالی', tag:'A001', breed:'ساہیوال', gender:'مادہ', status:'دودھ دینے والا', date:today(), cost:80000, notes:'' },
+    { id:'a2', name:'گیاری', tag:'A002', breed:'فریزیئن', gender:'مادہ', status:'دودھ دینے والا', date:today(), cost:95000, notes:'' }
+  ];
+  DB.customers = [
+    { id:'c1', name:'رانا محمد علی', father:'رانا اسلم', mobile:'03001234567', wa:'03001234567', village:'وزیر آباد', dailyQty:5, rate:120, balance:0, address:'' },
+    { id:'c2', name:'چودھری اقبال', father:'چودھری صادق', mobile:'03011234567', wa:'03011234567', village:'گجرات', dailyQty:3, rate:125, balance:500, address:'' },
+    { id:'c3', name:'شیخ کامران', father:'شیخ فاروق', mobile:'03021234567', wa:'03021234567', village:'لالہ موسیٰ', dailyQty:2, rate:120, balance:0, address:'' }
+  ];
+  const dt = today();
+  DB.milkEntries = [
+    { id:'m1', date:dt, animalId:'a1', morning:6, evening:5, total:11, notes:'' },
+    { id:'m2', date:dt, animalId:'a2', morning:7, evening:6, total:13, notes:'' }
+  ];
+  DB.sales = [
+    { id:'s1', date:dt, customerId:'c1', qty:5, rate:120, total:600, paid:600, balance:0, notes:'', receiptNo:1001 },
+    { id:'s2', date:dt, customerId:'c2', qty:3, rate:125, total:375, paid:200, balance:175, notes:'', receiptNo:1002 }
+  ];
+  DB.expenses = [
+    { id:'e1', date:dt, category:'چارہ/وانڈہ', amount:800, notes:'صبح کا چارہ' },
+    { id:'e2', date:dt, category:'سبز چارہ', amount:300, notes:'' }
+  ];
+  DB.nextReceipt = 1003;
+  saveDB();
+  renderDashboard();
+  showToast('🎉 سیمپل ڈیٹا لوڈ ہو گیا');
+}
+
+// ============================================================
+// STARTUP
+// ============================================================
+loadDB();
+setTimeout(()=>{
+  document.getElementById('splashScreen').style.opacity = '0';
+  document.getElementById('splashScreen').style.transition = 'opacity 0.5s';
+  setTimeout(()=>{
+    document.getElementById('splashScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }, 500);
+}, 2500);
+document.getElementById('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
